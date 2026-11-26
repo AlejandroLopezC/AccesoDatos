@@ -6,7 +6,7 @@
 
 ## 2. Configuración del `ObjectMapper` (`RepositorioJson.java`, líneas 22-25)
 
-`registerModule(new JavaTimeModule())` permite trabajar con tipos de fecha y hora de Java. `disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)` hace que las fechas se guarden como texto en lugar de números. `enable(SerializationFeature.INDENT_OUTPUT)` organiza el JSON con sangría para que sea más fácil de leer. Si quitamos `JavaTimeModule`, puede producirse un error al serializar o deserializar las fechas. Hay que ejecutar `mvn test` para comprobar el mensaje exacto.
+`registerModule(new JavaTimeModule())` permite trabajar con tipos de fecha y hora de Java. `disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)` hace que las fechas se guarden como texto en lugar de números. `enable(SerializationFeature.INDENT_OUTPUT)` organiza el JSON con sangría para que sea más fácil de leer. Si quitamos `JavaTimeModule`, puede producirse un error al serializar o deserializar las fechas. Hay que ejecutar `mvn test` para comprobar el mensaje exacto. Comenté temporalmente registerModule(new JavaTimeModule()) y ejecuté mvn test. Aparecieron cuatro errores en las pruebas copiaDeLaVersionAnterior, laCopiaEsLaUltimaAnterior, escrituraSegura e idaYVueltaJson. Jackson lanzó InvalidDefinitionException al intentar guardar el campo fecha de Reserva. El mensaje indicaba que java.time.LocalDate no se admite por defecto. La prueba confirma que el módulo es necesario para guardar esa fecha en JSON.
 
 ## 3. Tipo de la lista (`RepositorioJson.java`, línea 29)
 
@@ -34,8 +34,8 @@ El bloque `finally` intenta borrar el fichero temporal tanto si el guardado term
 
 ## 9. Anotaciones XML (`RespaldoXml.java`, líneas 19-23)
 
-`@JacksonXmlRootElement(localName = "reservas")` establece el nombre del elemento raíz del XML. `@JacksonXmlElementWrapper(useWrapping = false)` evita añadir un elemento contenedor adicional alrededor de la lista. `@JacksonXmlProperty(localName = "reserva")` establece el nombre de cada elemento de la lista. Si quitamos la segunda anotación, cambia la estructura del XML y puede fallar la prueba que comprueba la exportación e importación de las reservas. El número exacto de esa prueba debe comprobarse ejecutando los tests.
+`@JacksonXmlRootElement(localName = "reservas")` establece el nombre del elemento raíz del XML. `@JacksonXmlElementWrapper(useWrapping = false)` evita añadir un elemento contenedor adicional alrededor de la lista. `@JacksonXmlProperty(localName = "reserva")` establece el nombre de cada elemento de la lista. Comenté temporalmente @JacksonXmlElementWrapper(useWrapping = false) y ejecuté mvn test. Falló RespaldoXmlTest.estructuraXml en la línea 39 con el mensaje expected: <2> but was: <3>. Al quitar la anotación, Jackson añade un contenedor alrededor de la lista y cambia la estructura XML que comprueba el test.
 
 ## 10. Caracteres especiales y lista nula (`RespaldoXml.java`, líneas 37 y 47)
 
-Al escribir el XML, `XmlMapper` se encarga de escapar los caracteres especiales, por ejemplo convierte `&` en `&amp;`. Al volver a leerlo, el analizador XML recupera el carácter original. Si `r.reserva()` es `null`, el método devuelve `List.of()`, que representa una lista vacía en lugar de devolver `null`. Para indicar qué prueba concreta cubre este caso, hay que comprobar los métodos de `RespaldoXmlTest.java`.
+Al escribir el XML, `XmlMapper` se encarga de escapar los caracteres especiales, por ejemplo convierte `&` en `&amp;`. Al volver a leerlo, el analizador XML recupera el carácter original. Si `r.reserva()` es `null`, el método devuelve `List.of()`, que representa una lista vacía en lugar de devolver `null`. La prueba 6, estructuraXml, comprueba que el carácter & se escribe como &amp;. La prueba 5, idaYVueltaXml, exporta e importa una reserva con el nombre Talleres "O Rápido" & Cía y comprueba que se recuperan los mismos datos. La prueba 8, respaldoVacio, importa <reservas/> y comprueba que el resultado es una lista vacía.
